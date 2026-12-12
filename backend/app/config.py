@@ -71,8 +71,10 @@ class Settings(BaseSettings):
     rag_rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     rag_candidates: int = 12
     rag_top_k: int = 3
-    rag_min_similarity: float = 0.55
-    rag_min_rerank_score: float = 0.2
+    # Chosen from the measured sweep (`python -m app.knowledge.evaluate --sweep`): a passage
+    # passes if the cross-encoder OR the BGE cosine similarity vouches for it.
+    rag_min_similarity: float = 0.62
+    rag_min_rerank_score: float = 0.01
 
     # --- API ---
     admin_api_key: str | None = None

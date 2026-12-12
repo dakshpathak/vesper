@@ -80,7 +80,7 @@ The clinic's facts live as Markdown in [`backend/knowledge/`](backend/knowledge)
 | Keyword search | BM25 with light stemming | Catches exact terms vectors miss: "UPI", "ICICI", "lipid" |
 | Fusion | Reciprocal Rank Fusion | Combines ranks, so cosine and BM25 scores never need calibrating |
 | Rerank | `ms-marco-MiniLM-L-6-v2` cross-encoder on the top 12 | Reads query and passage together; much better at "does this actually answer it?" |
-| Gate | Minimum rerank score (or similarity) | For a phone agent, "I don't have that information" beats a confident wrong answer |
+| Gate | A passage passes if the rerank score **or** the cosine similarity clears its cutoff | For a phone agent, "I don't have that information" beats a confident wrong answer. MS MARCO cross-encoders give near-zero scores to many correct answers to conversational questions, so the reranker orders but cannot gate alone (measured, below) |
 
 Try it: `curl "localhost:8000/api/knowledge/search?q=can I pay with UPI"` returns the passages, their scores and the latency.
 
@@ -93,7 +93,18 @@ uv run python -m app.knowledge.evaluate --no-rerank             # measure what t
 uv run python -m app.knowledge.evaluate --embedder hashing      # lexical baseline
 ```
 
-It reports hit@3, MRR, abstention on out-of-scope questions and latency, and `--min-hit 0.9` makes it fail CI on a regression. The lexical baseline scores 70% hit@3, which shows why semantic embeddings are needed.
+It reports hit@3, MRR, abstention on out-of-scope questions and latency; `--sweep` scores a grid of gate thresholds from one search, so cutoffs are chosen from data. CI runs it on every push and fails on a regression.
+
+Measured on the golden set (CPU, GitHub Actions):
+
+| Configuration | hit@3 | MRR | Abstains on out-of-scope |
+|---|---|---|---|
+| Lexical baseline (hashing vectors + BM25) | 70% | 0.62 | 33% |
+| BGE + BM25 hybrid, no gate | 95% | 0.80 | 0% |
+| + cross-encoder rerank, no gate | 95% | 0.90 | 0% |
+| **+ relevance gate (default)** | **85%** | **0.85** | **67%** |
+
+The gate trades a little recall for refusing questions the clinic's documents can't answer; the LLM's "answer only from the passages" rule is the second line of defence. Mean retrieval latency with reranking is about 60 ms.
 
 **End-to-end RAG evals** in Arbiter check that the agent actually calls `search_knowledge`, that every number it says (prices, hours) appears in a retrieved passage (`grounded_numbers`), that an LLM judge finds the answer faithful to the passage, and that it admits not knowing instead of inventing a price for a surgery the clinic doesn't do.
 
