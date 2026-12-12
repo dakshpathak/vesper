@@ -1,0 +1,6 @@
+# Extra packages for TTS_PROVIDER=parler (Parler-TTS mini). Large download (~3.5 GB model).
+# Install into the project env:  uv pip install -r requirements-tts.txt
+torch>=2.3
+numpy>=1.26
+transformers>=4.44
+git+https://github.com/huggingface/parler-tts.git

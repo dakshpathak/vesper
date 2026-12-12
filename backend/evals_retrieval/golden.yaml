@@ -1,0 +1,52 @@
+# Retrieval golden set: each question is phrased the way a caller would say it, NOT copied
+# from the documents, so it measures meaning-matching rather than keyword overlap.
+# `expect` lists chunk ids that contain the answer; `expect: []` means the knowledge base
+# does not cover it and the retriever must return nothing (no grounded passages).
+questions:
+  - q: Where exactly is the clinic, which metro stop should I get off at?
+    expect: [clinic-info#address-and-directions]
+  - q: Can I leave my car somewhere while I see the doctor?
+    expect: [clinic-info#parking]
+  - q: Are you open on Sunday?
+    expect: [clinic-info#opening-hours]
+  - q: My mother uses a wheelchair, can she get inside easily?
+    expect: [clinic-info#accessibility]
+  - q: How much does it cost to see the skin specialist?
+    expect: [fees-and-payments#consultation-fees]
+  - q: If I come back to the same doctor next week do I pay again?
+    expect: [fees-and-payments#follow-up-visits]
+  - q: Can I pay with Google Pay or PhonePe?
+    expect: [fees-and-payments#payment-methods]
+  - q: Do you do cashless with my Star Health policy?
+    expect: [fees-and-payments#insurance]
+  - q: I paid for a blood test but want to cancel it, will I get my money back?
+    expect: [fees-and-payments#refunds]
+  - q: Is there a charge if I cancel my appointment?
+    expect: [appointments-policy#cancelling-or-rescheduling]
+  - q: What happens if I'm running twenty minutes behind?
+    expect: [appointments-policy#arriving-late]
+  - q: Can I just walk in without booking?
+    expect: [appointments-policy#walk-in-patients]
+  - q: What documents should I carry for my son's checkup?
+    expect: [appointments-policy#what-to-bring]
+  - q: Do I need to skip breakfast before my cholesterol test?
+    expect: [lab-and-services#fasting-before-blood-tests]
+  - q: What time can I give a blood sample?
+    expect: [lab-and-services#laboratory-hours]
+  - q: When will my thyroid results come?
+    expect: [lab-and-services#test-reports]
+  - q: Can someone come to my house to take the blood sample?
+    expect: [lab-and-services#home-sample-collection]
+  - q: My baby is due for vaccines, when can I bring her?
+    expect: [lab-and-services#vaccinations]
+  - q: Do you have a full body checkup package and what does it include?
+    expect: [lab-and-services#health-check-up-packages]
+  - q: Can I talk to the doctor on a video call instead of coming in?
+    expect: [lab-and-services#teleconsultation]
+  # Out of scope: the right answer is "I don't have that information".
+  - q: Do you perform knee replacement surgery?
+    expect: []
+  - q: What is the doctor's personal mobile number?
+    expect: []
+  - q: Is there an MRI machine at the clinic?
+    expect: []

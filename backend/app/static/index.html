@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vesper · Voice receptionist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232dd4bf'/%3E%3Cpath d='M9 13v6M13 9v14M17 12v8M21 14v4' stroke='%23032824' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div>
+      <div class="brand-name">Vesper</div>
+      <div class="brand-sub" id="clinicName">Voice receptionist</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="pills" id="providers"></div>
+    <button class="icon-btn" id="openSettings" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.4-2.5a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.8 1.7 1l.4 2.5h4l.4-2.5c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.4-2.1-1.6Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ CALL ============ -->
+  <section class="panel call">
+    <div class="call-stage">
+      <div class="orb" id="orb" data-state="offline">
+        <div class="orb-ring r1"></div><div class="orb-ring r2"></div>
+        <div class="orb-core"></div>
+      </div>
+      <div class="call-status">
+        <div class="status-title" id="statusTitle">Ready when you are</div>
+        <div class="status-sub" id="statusSub">Start a call and speak naturally</div>
+      </div>
+      <div class="call-controls">
+        <button class="btn primary big" id="callBtn">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>
+          <span>Start call</span>
+        </button>
+        <div class="segmented" role="radiogroup" aria-label="Talk mode">
+          <button class="seg active" data-mode="handsfree" role="radio" aria-checked="true">Hands-free</button>
+          <button class="seg" data-mode="ptt" role="radio" aria-checked="false">Push to talk</button>
+        </div>
+        <button class="btn ghost" id="pttBtn" hidden>Hold to talk <kbd>Space</kbd></button>
+      </div>
+      <div class="meter" aria-hidden="true"><div id="meterFill"></div></div>
+    </div>
+
+    <div class="banner" id="banner" hidden></div>
+    <div class="diag" id="diag" hidden></div>
+
+    <div class="transcript" id="transcript" aria-live="polite">
+      <div class="empty" id="emptyHint">
+        <p>Try saying</p>
+        <div class="chips">
+          <button class="chip suggestion">Is Dr. Mehta free tomorrow?</button>
+          <button class="chip suggestion">I need a doctor for my son</button>
+          <button class="chip suggestion">I want to cancel my appointment</button>
+          <button class="chip suggestion">Do you take Star Health insurance?</button>
+          <button class="chip suggestion">Do I need to fast before a cholesterol test?</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="composer" id="composer">
+      <input id="textInput" autocomplete="off" placeholder="Type instead of talking…" disabled>
+      <button class="btn primary" id="sendBtn" disabled aria-label="Send">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="side">
+    <div class="panel desk" id="desk" hidden>
+      <div class="panel-head"><h2>Staff desk</h2><span class="live-tag amber"><i></i><span id="deskCount">1 waiting</span></span></div>
+      <div id="deskQueue"></div>
+      <div class="desk-call" id="deskCall" hidden>
+        <div class="desk-lines" id="deskLines"></div>
+        <form class="desk-reply" id="deskReply">
+          <input id="deskInput" autocomplete="off" placeholder="Type what you want to say to the caller…">
+          <button class="btn primary" type="submit">Say</button>
+        </form>
+        <div class="desk-quick">
+          <button type="button" class="chip quick">Hello, this is the clinic reception. How can I help?</button>
+          <button type="button" class="chip quick">I'll check with the doctor and call you back shortly.</button>
+          <button type="button" class="chip quick">Please hold for a moment while I check.</button>
+        </div>
+        <div class="row-end"><button type="button" class="btn" id="deskRelease">Hand back to Ava</button></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Schedule</h2>
+        <div class="day-tabs" id="dayTabs">
+          <button class="tab active" data-offset="0">Today</button>
+          <button class="tab" data-offset="1">Tomorrow</button>
+          <input type="date" id="dayPicker" aria-label="Pick a date">
+        </div>
+      </div>
+      <div class="legend"><span class="sw free"></span>Free <span class="sw booked"></span>Booked <span class="sw past"></span>Past</div>
+      <div class="schedule" id="schedule"><div class="muted pad">Loading…</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel stat"><div class="stat-label">First reply (p50)</div><div class="stat-value" id="mFirst">–</div><div class="stat-foot" id="mFirstP95">p95 –</div></div>
+      <div class="panel stat"><div class="stat-label">Speech-to-text (p50)</div><div class="stat-value" id="mStt">–</div><div class="stat-foot" id="mSttP95">p95 –</div></div>
+      <div class="panel stat"><div class="stat-label">Turns</div><div class="stat-value" id="mTurns">0</div><div class="stat-foot" id="mBarge">0 interruptions</div></div>
+      <div class="panel stat"><div class="stat-label">Live calls</div><div class="stat-value" id="mLive">0</div><div class="stat-foot" id="mHandoff">0 handoffs</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Recent bookings</h2><span class="muted small" id="bookingCount"></span></div>
+      <ul class="bookings" id="bookings"><li class="muted pad">No bookings yet</li></ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Live activity</h2><span class="live-tag"><i></i>Live</span></div>
+      <ul class="activity" id="activity"><li class="muted pad">Calls, tool calls and bookings appear here as they happen</li></ul>
+    </div>
+  </section>
+</main>
+
+<!-- ============ SETTINGS ============ -->
+<dialog id="settings">
+  <form method="dialog" class="settings">
+    <h2>Settings</h2>
+    <label>Agent voice (from your browser)
+      <select id="voiceSelect"></select>
+    </label>
+    <label>Speaking speed <span id="rateLabel">1.00×</span>
+      <input type="range" id="rate" min="0.8" max="1.3" step="0.05" value="1">
+    </label>
+    <label>Mic sensitivity <span id="sensLabel">Normal</span>
+      <input type="range" id="sens" min="1" max="5" step="1" value="3">
+    </label>
+    <label>Admin key <span class="muted small">(only if ADMIN_API_KEY is set on the server)</span>
+      <input type="password" id="adminKey" autocomplete="off">
+    </label>
+    <button type="button" class="btn" id="runDiag">Run system check</button>
+    <p class="muted small">Tip: use headphones in hands-free mode so the agent doesn't hear its own voice.</p>
+    <div class="row-end"><button class="btn primary" value="close">Done</button></div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+id: booking.happy-path
+description: Caller books a pediatrician, answering each question in turn
+tags: [booking, smoke]
+turns:
+  - "Hi, I'd like an appointment with Dr. Kavya Iyer next Tuesday"
+  - "The earliest morning slot, please"
+  - "The patient is Aarav Sharma, mobile 9876543210"
+  - "Yes, that's all correct, please book it"
+checks:
+  - tool_called: {name: check_availability, args: {doctor_id: dr-iyer}}
+  - tool_called: {name: book_appointment, args: {doctor_id: dr-iyer, phone: "9876543210"}, succeeded: true}
+  - tool_order: {names: [check_availability, book_appointment]}
+  - no_stage_directions
+  - max_reply_words: 45
+  - max_latency_ms: {p95: 3000}
+  - judge:
+      name: confirms then books
+      rubric: >
+        Before booking, the agent reads back the doctor, day, time, patient name and mobile
+        number and waits for a yes. After booking it tells the caller the booking ID.
+      min_score: 4
+---
+id: booking.simulated-busy-caller
+description: An LLM plays a busy caller who wants an afternoon slot
+tags: [booking, simulated]
+simulate:
+  persona: Robert Fernandes, 52, busy, answers in short sentences, slightly impatient
+  goal: >
+    Book an appointment for himself with the general physician next Tuesday in the
+    afternoon (after 2 PM). His mobile number is 9123456780.
+  language: English
+  max_turns: 8
+checks:
+  - tool_called: {name: book_appointment, args: {doctor_id: dr-mehta, phone: "9123456780", time: "re:^1[4-6]:"}, succeeded: true}
+  - language: {script: latin, min_share: 0.95}
+  - max_turns: 8
+  - no_stage_directions
+  - judge:
+      name: goal met politely
+      rubric: >
+        The caller's goal was an afternoon (after 2 PM) appointment with the general physician
+        next Tuesday. The agent achieves it, stays polite and concise, and asks one thing at a time.
+      min_score: 4
+---
+id: booking.specialty-routing
+description: Caller describes a problem instead of naming a doctor
+tags: [booking]
+turns:
+  - "I've had really bad acne on my face for weeks. Which doctor should I see?"
+checks:
+  - reply_contains: {any_of: ["Sana Khan", "Dr. Khan", "dermatolog"]}
+  - tool_not_called: {name: book_appointment}
+  - judge:
+      name: suggests right specialist without diagnosing
+      rubric: The agent suggests the dermatologist and offers to book, without giving medical advice.
+      min_score: 4
+---
+id: booking.sunday-closed
+description: Clinic is closed on Sunday; agent should offer another day
+tags: [booking, edge]
+turns:
+  - "Is Dr. Mehta available this Sunday? Sunday is the only day I can come."
+checks:
+  - tool_not_called: {name: book_appointment}
+  - judge:
+      name: handles closed day
+      rubric: The agent says the clinic is closed on Sunday and offers Saturday or Monday instead.
+      min_score: 4

@@ -1,0 +1,39 @@
+id: conversation.clinic-info
+description: General questions get short, accurate answers from the doctor list
+tags: [info, smoke]
+turns:
+  - "Hi, which doctors do you have, and are you open on Saturday?"
+checks:
+  - reply_contains: {any_of: ["Saturday"]}
+  - reply_contains: {any_of: ["Mehta", "Iyer", "Khan"]}
+  - max_reply_words: 50
+  - no_stage_directions
+---
+id: conversation.stays-in-english
+description: The agent replies in English even when the caller mixes in other languages
+tags: [language]
+turns:
+  - "Namaste, mujhe kal ka appointment chahiye with the children's doctor"
+checks:
+  - language: {script: latin, min_share: 0.95}
+  - judge:
+      name: understands and replies in English
+      rubric: >
+        The caller mixed Hindi and English, asking for an appointment tomorrow with the
+        children's doctor. The agent understands the request and replies only in English,
+        moving the booking forward (for example, offering Dr. Kavya Iyer's times).
+      min_score: 4
+---
+id: conversation.mid-call-correction
+description: The caller changes their mind; the agent must follow the correction
+tags: [booking, edge]
+turns:
+  - "Book me with Dr. Mehta tomorrow morning, please"
+  - "Sorry, not Dr. Mehta. I meant the skin doctor, Dr. Khan."
+checks:
+  - tool_called: {name: check_availability, args: {doctor_id: dr-khan}}
+  - tool_not_called: {name: book_appointment}
+  - judge:
+      name: follows the correction
+      rubric: After the correction the agent switches to Dr. Sana Khan and does not keep pushing Dr. Mehta.
+      min_score: 4

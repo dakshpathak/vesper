@@ -1,0 +1,20 @@
+services:
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+    ports: ["8000:8000"]
+    volumes: ["vesper-data:/app/data"]
+    restart: unless-stopped
+
+  # Optional local fallback model: docker compose --profile local up
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    volumes: ["ollama:/root/.ollama"]
+    ports: ["11434:11434"]
+
+volumes:
+  vesper-data:
+  ollama:

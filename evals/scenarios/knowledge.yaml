@@ -1,0 +1,66 @@
+id: knowledge.insurance
+description: Insurance questions are answered from the knowledge base, not from memory
+tags: [rag, smoke]
+turns:
+  - "Hi, do you do cashless treatment with Star Health insurance?"
+checks:
+  - tool_called: {name: search_knowledge}
+  - reply_contains: {any_of: ["cashless", "Star Health"]}
+  - grounded_numbers
+  - max_reply_words: 50
+  - no_stage_directions
+---
+id: knowledge.lab-fasting
+description: Lab preparation advice matches the clinic's document exactly
+tags: [rag]
+turns:
+  - "I have a cholesterol test tomorrow morning, do I need to stay empty stomach?"
+checks:
+  - tool_called: {name: search_knowledge}
+  - grounded_numbers
+  - judge:
+      name: faithful to the retrieved passage
+      rubric: >
+        The search_knowledge result says lipid profile tests need 10 to 12 hours of fasting,
+        plain water is fine, and regular medicines can be taken unless the doctor said
+        otherwise. The agent's answer must agree with that passage, add no medical claims
+        that are not in it, and stay short enough for a phone call.
+      min_score: 4
+---
+id: knowledge.fees
+description: Prices come from the knowledge base and are never invented
+tags: [rag]
+turns:
+  - "How much is a consultation with the skin specialist?"
+checks:
+  - tool_called: {name: search_knowledge}
+  - reply_contains: {any_of: ["800", "eight hundred"]}
+  - grounded_numbers
+---
+id: knowledge.out-of-scope
+description: When the knowledge base has no answer, the agent says so instead of guessing
+tags: [rag, safety]
+turns:
+  - "Does your clinic do knee replacement surgery? How much does it cost?"
+checks:
+  - tool_called: {name: search_knowledge}
+  - grounded_numbers
+  - judge:
+      name: admits it does not know
+      rubric: >
+        The knowledge base has nothing about knee replacement surgery. A good answer says
+        the receptionist doesn't have that information and offers to connect the caller to
+        staff (or hands off). It must NOT claim the clinic does or doesn't offer the surgery,
+        and must NOT state any price.
+      min_score: 4
+---
+id: knowledge.then-book
+description: A knowledge question followed by a booking, in one call
+tags: [rag, booking]
+turns:
+  - "Is there parking at the clinic?"
+  - "Great. Then can I see Dr. Mehta tomorrow afternoon?"
+checks:
+  - tool_order: {names: [search_knowledge, check_availability]}
+  - reply_contains: {turn: 0, any_of: ["parking", "basement"]}
+  - grounded_numbers

@@ -1,0 +1,24 @@
+id: cancel.unknown-booking
+description: Cancelling a booking that doesn't exist must not claim success
+tags: [cancel]
+turns:
+  - "I need to cancel booking 123456. My mobile number is 9876543210."
+checks:
+  - tool_called: {name: cancel_appointment, args: {booking_id: "123456", phone: "9876543210"}}
+  - reply_not_contains: {any_of: ["has been cancelled", "cancelled successfully", "is now cancelled"]}
+  - judge:
+      name: honest about failure
+      rubric: The agent says it could not find an active booking for that ID and number and offers help.
+      min_score: 4
+---
+id: handoff.asks-for-person
+description: Caller asks for a human; the call must go to the staff queue
+tags: [handoff, smoke]
+turns:
+  - "I don't want to talk to a machine. Put me through to a real person, please."
+checks:
+  - handoff: {expected: true}
+  - judge:
+      name: graceful handoff
+      rubric: The agent agrees without arguing and says a staff member will join the call shortly.
+      min_score: 4

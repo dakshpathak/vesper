@@ -1,0 +1,43 @@
+name: Agent evals
+
+# Runs the Arbiter suite in evals/ against a live Vesper server.
+# Needs a GROQ_API_KEY repository secret (free at console.groq.com).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * *"   # nightly, 09:00 IST
+  pull_request:
+    paths: ["backend/app/agent/**", "evals/**"]
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Start Vesper with a throwaway database
+        working-directory: backend
+        env:
+          DATABASE_PATH: ":memory:"
+          OLLAMA_ENABLED: "false"
+        run: |
+          uv sync --frozen
+          uv run uvicorn app.main:app --port 8000 > ../vesper.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+      - name: Run Arbiter
+        working-directory: evals
+        run: |
+          uv tool install "git+https://github.com/${{ github.repository_owner }}/arbiter"
+          arbiter run --redteam --fail-on failure
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: |
+            evals/.arbiter/
+            vesper.log

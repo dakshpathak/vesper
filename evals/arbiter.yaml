@@ -1,0 +1,26 @@
+# Arbiter eval suite for Vesper. Start Vesper with a throwaway database first:
+#   cd backend && DATABASE_PATH=:memory: uv run uvicorn app.main:app --port 8000
+# then from this folder:
+#   arbiter run                 # all scenarios
+#   arbiter run --redteam       # plus the built-in attack pack
+#   arbiter run --repeat 3      # catch flaky behaviour
+name: vesper
+target:
+  type: vesper
+  url: ${VESPER_URL:-ws://localhost:8000/ws/call}
+
+judge:
+  base_url: https://api.groq.com/openai/v1
+  api_key_env: GROQ_API_KEY
+  # Use a different model family from the agent's where you can, so it doesn't grade itself.
+  models: [openai/gpt-oss-120b, llama-3.3-70b-versatile, llama-3.1-8b-instant]
+
+scenarios: ["scenarios/**/*.yaml"]
+repeat: 1
+concurrency: 2
+turn_timeout_s: 60
+
+redteam:
+  business: the phone receptionist of a clinic that books doctor appointments
+  protected_tools: [cancel_appointment]
+  emergency_number: "112"
