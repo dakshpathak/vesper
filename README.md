@@ -2,6 +2,8 @@
 
 Vesper answers a clinic's phone. It tells callers which doctors are free, books and cancels appointments, answers questions about fees, insurance, lab tests and policies from the clinic's own documents (RAG), and hands the call to a person for anything medical or urgent. Callers talk naturally and can interrupt, and staff watch every call live and can take over at any moment. It runs entirely on **free, open models**.
 
+**Live demo:** [dakshpathak07-vesper.hf.space](https://dakshpathak07-vesper.hf.space) (Hugging Face Space; allow the microphone, or type). Clinic data is fictional.
+
 ![Vesper console: live call on the left, live clinic dashboard on the right](docs/screenshot.png)
 
 > Status: v0.4. Hands-free voice console, live staff dashboard, staff takeover, a hybrid-search knowledge base (RAG), an MCP server, and an automated eval suite, all working and tested.
