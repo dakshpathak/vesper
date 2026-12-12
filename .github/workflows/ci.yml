@@ -28,6 +28,8 @@ jobs:
           key: rag-models-bge-small-minilm
       - name: Retrieval eval (BGE + reranker, gates on regressions)
         # Must at least beat the 70% lexical baseline. Tighten once real numbers are recorded.
-        run: uv run python -m app.knowledge.evaluate --min-hit 0.7
+        run: |
+          uv run python -m app.knowledge.evaluate --sweep --no-rerank | head -40
+          uv run python -m app.knowledge.evaluate --sweep --min-hit 0.7
       - name: Docker build
         run: docker build -t vesper-api .

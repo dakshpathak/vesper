@@ -70,6 +70,48 @@ def evaluate(retriever: HybridRetriever, golden_path: str | Path, k: int = 3) ->
     )
 
 
+def sweep(retriever: HybridRetriever, golden_path: str | Path, k: int = 3) -> list[dict]:
+    """Searches once with the relevance gate off, then scores many gate thresholds on the
+    same candidates. Picks the cutoff from measurements instead of guesses."""
+    data = yaml.safe_load(Path(golden_path).read_text(encoding="utf-8"))
+    use_rerank = retriever.reranker is not None
+    saved = (retriever.min_rerank_score, retriever.min_similarity, retriever.min_bm25_score)
+    retriever.min_rerank_score, retriever.min_similarity, retriever.min_bm25_score = (
+        float("-inf"), float("-inf"), float("inf"))
+    try:
+        runs = []
+        for item in data["questions"]:
+            res = retriever.search(item["q"], top_k=retriever.candidates)
+            scored = [(p.chunk.id, p.rerank_score if use_rerank else (p.vector_similarity or 0.0))
+                      for p in res.passages]
+            runs.append((set(item["expect"]), scored, item["q"]))
+    finally:
+        retriever.min_rerank_score, retriever.min_similarity, retriever.min_bm25_score = saved
+    rows = []
+    for t in [0.0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
+        hits = rr = abst = ans = oos = 0
+        for expected, scored, _ in runs:
+            kept = [cid for cid, sc in scored if sc >= t][:k]
+            if not expected:
+                oos += 1
+                abst += not kept
+                continue
+            ans += 1
+            rank = next((i for i, cid in enumerate(kept, 1) if cid in expected), None)
+            if rank:
+                hits += 1
+                rr += 1 / rank
+        rows.append({"threshold": t, "hit": hits / ans, "mrr": rr / ans, "abstention": abst / oos})
+    print("per-question top scores (" + ("rerank" if use_rerank else "cosine") + "):")
+    for expected, scored, q in runs:
+        best_rel = max((sc for cid, sc in scored if cid in expected), default=None)
+        top = scored[0] if scored else ("-", 0.0)
+        tag = "OOS " if not expected else ("ok  " if top[0] in expected else "    ")
+        rel = f"{best_rel:.3f}" if best_rel is not None else "  -  "
+        print(f"  {tag} top={top[1]:.3f} relevant={rel}  {q}")
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--golden", default="evals_retrieval/golden.yaml")
@@ -79,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-hit", type=float, default=0.0)
     ap.add_argument("--min-abstain", type=float, default=0.0)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--sweep", action="store_true", help="score many gate thresholds")
     args = ap.parse_args(argv)
 
     overrides: dict = {"rag_vector_store": "memory"}
@@ -88,6 +131,11 @@ def main(argv: list[str] | None = None) -> int:
         overrides["rag_rerank"] = False
     retriever = build_retriever(Settings(**overrides))
     assert retriever is not None
+    if args.sweep:
+        print(f"{'threshold':>9}  {'hit@k':>6}  {'MRR':>5}  {'abstain':>7}")
+        for r in sweep(retriever, args.golden, args.k):
+            print(f"{r['threshold']:>9.3f}  {r['hit']:>6.0%}  {r['mrr']:>5.2f}  "
+                  f"{r['abstention']:>7.0%}")
     report = evaluate(retriever, args.golden, args.k)
 
     if args.json:
