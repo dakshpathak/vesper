@@ -84,13 +84,14 @@ def sweep(retriever: HybridRetriever, golden_path: str | Path, k: int = 3) -> li
             res = retriever.search(item["q"], top_k=retriever.candidates)
             scored = [(p.chunk.id, p.rerank_score if use_rerank else (p.vector_similarity or 0.0))
                       for p in res.passages]
-            runs.append((set(item["expect"]), scored, item["q"]))
+            sims = {p.chunk.id: (p.vector_similarity or 0.0) for p in res.passages}
+            runs.append((set(item["expect"]), scored, item["q"], sims))
     finally:
         retriever.min_rerank_score, retriever.min_similarity, retriever.min_bm25_score = saved
     rows = []
     for t in [0.0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
         hits = rr = abst = ans = oos = 0
-        for expected, scored, _ in runs:
+        for expected, scored, _, _ in runs:
             kept = [cid for cid, sc in scored if sc >= t][:k]
             if not expected:
                 oos += 1
@@ -102,8 +103,26 @@ def sweep(retriever: HybridRetriever, golden_path: str | Path, k: int = 3) -> li
                 hits += 1
                 rr += 1 / rank
         rows.append({"threshold": t, "hit": hits / ans, "mrr": rr / ans, "abstention": abst / oos})
+    if use_rerank:
+        print("rerank OR cosine gate (rows: min rerank, cols: min cosine) -> hit@k / abstain")
+        cos_grid = [0.55, 0.58, 0.6, 0.62, 0.64, 0.66, 0.7, 2.0]
+        print("          " + "".join(f"{c:>12.2f}" for c in cos_grid))
+        for rt in [0.01, 0.05, 0.1, 0.2, 0.5, 2.0]:
+            cells = []
+            for ct in cos_grid:
+                hits = abst = ans = oos = 0
+                for expected, scored, _, sims in runs:
+                    kept = [cid for cid, sc in scored if sc >= rt or sims[cid] >= ct][:k]
+                    if not expected:
+                        oos += 1
+                        abst += not kept
+                    else:
+                        ans += 1
+                        hits += any(cid in expected for cid in kept)
+                cells.append(f"{hits / ans:>5.0%}/{abst / oos:<5.0%}")
+            print(f"  {rt:>6.2f}  " + "".join(f"{c:>12}" for c in cells))
     print("per-question top scores (" + ("rerank" if use_rerank else "cosine") + "):")
-    for expected, scored, q in runs:
+    for expected, scored, q, _ in runs:
         best_rel = max((sc for cid, sc in scored if cid in expected), default=None)
         top = scored[0] if scored else ("-", 0.0)
         tag = "OOS " if not expected else ("ok  " if top[0] in expected else "    ")

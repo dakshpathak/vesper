@@ -114,9 +114,13 @@ class HybridRetriever:
         if self.reranker and order:
             scores = self.reranker.score(query, [self.chunks[i].embed_text for i in order])
             ranked = sorted(zip(order, scores, strict=True), key=lambda x: -x[1])
+            # The reranker orders well, but MS MARCO cross-encoders give near-zero scores to
+            # many correct answers to conversational questions, so either signal may pass
+            # a passage through the gate (measured with `evaluate --sweep`).
             passages = [
                 Passage(self.chunks[i], s, sims.get(i), bm25.get(i), s)
-                for i, s in ranked if s >= self.min_rerank_score
+                for i, s in ranked
+                if s >= self.min_rerank_score or sims.get(i, 0.0) >= self.min_similarity
             ]
         else:
             passages = [
