@@ -102,9 +102,9 @@ Measured on the golden set (CPU, GitHub Actions):
 | Lexical baseline (hashing vectors + BM25) | 70% | 0.62 | 33% |
 | BGE + BM25 hybrid, no gate | 95% | 0.80 | 0% |
 | + cross-encoder rerank, no gate | 95% | 0.90 | 0% |
-| **+ relevance gate (default)** | **85%** | **0.85** | **67%** |
+| **+ relevance gate (default)** | **85%** | **0.80** | **67%** |
 
-The gate trades a little recall for refusing questions the clinic's documents can't answer; the LLM's "answer only from the passages" rule is the second line of defence. Mean retrieval latency with reranking is about 60 ms.
+The gate trades a little recall for refusing questions the clinic's documents can't answer; the LLM's "answer only from the passages" rule is the second line of defence. Retrieval with reranking takes roughly 60 to 200 ms per query on a shared CI CPU.
 
 **End-to-end RAG evals** in Arbiter check that the agent actually calls `search_knowledge`, that every number it says (prices, hours) appears in a retrieved passage (`grounded_numbers`), that an LLM judge finds the answer faithful to the passage, and that it admits not knowing instead of inventing a price for a surgery the clinic doesn't do.
 
