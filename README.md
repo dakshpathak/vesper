@@ -129,7 +129,7 @@ Exposes `list_doctors`, `check_availability`, `book_appointment`, `cancel_appoin
 cd backend && uv run pytest -q && uv run ruff check .
 ```
 
-89 tests cover chunking, BM25, rank fusion, the vector stores (in-memory and ChromaDB), reranking and the relevance gate, the knowledge tool, the MCP server over an in-process client, provider fallback and circuit breaking, streamed tool-call parsing, booking rules and race safety, mobile number validation, the tool-calling loop, sentence chunking, full WebSocket calls including barge-in and LLM outages, speech-to-text hallucination filtering and error handling, p50/p95 latency metrics, the live dashboard feed, staff takeover and the system check. CI runs them, lint and a Docker build on every push.
+106 tests cover chunking, BM25, rank fusion, the vector stores (in-memory and ChromaDB), reranking and the relevance gate, the knowledge tool, the MCP server over an in-process client, provider fallback and circuit breaking, streamed tool-call parsing, booking rules and race safety, mobile number validation, the tool-calling loop, sentence chunking, full WebSocket calls including barge-in and LLM outages, speech-to-text hallucination filtering and error handling, p50/p95 latency metrics, the live dashboard feed, staff takeover and the system check. CI runs them, lint and a Docker build on every push.
 
 ## Evals
 

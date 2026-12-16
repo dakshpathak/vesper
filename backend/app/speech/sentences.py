@@ -7,12 +7,30 @@ the single biggest win for perceived latency in a voice agent.
 import re
 
 _BOUNDARY = re.compile(r"(?<=[.!?])\s+|\n+")
-_ABBREVIATIONS = ("dr.", "mr.", "mrs.", "ms.", "st.", "no.")
+# Never the end of a sentence: a name or an amount always follows ("Dr. Mehta", "Rs. 500").
+_ABBREVIATIONS = ("dr.", "mr.", "mrs.", "ms.", "st.", "rs.")
+# Sometimes the end of a sentence. The next character decides: "10 a.m. on Monday" and
+# "room no. 5" carry on, "We close at 5 p.m. Shall I book?" and "Sadly, no. Sorry." do not.
+_CONTINUES_IF = {
+    "a.m.": re.compile(r"[a-z0-9]"),
+    "p.m.": re.compile(r"[a-z0-9]"),
+    "no.": re.compile(r"[0-9]"),
+}
 
 
-def _ends_with_abbreviation(text: str) -> bool:
-    words = text.rstrip().split()
-    return bool(words) and words[-1].lower() in _ABBREVIATIONS
+def _is_sentence_end(head: str, rest: str) -> bool | None:
+    """Whether a sentence ends between `head` and `rest`. None means it depends on text that
+    has not been streamed yet."""
+    words = head.split()
+    last = words[-1].lower().lstrip("(\"'") if words else ""
+    if last in _ABBREVIATIONS:
+        return False
+    continues = _CONTINUES_IF.get(last)
+    if continues is None:
+        return True
+    if not rest:
+        return None
+    return not continues.match(rest)
 
 
 class SentenceChunker:
@@ -28,7 +46,8 @@ class SentenceChunker:
             match = None
             for m in _BOUNDARY.finditer(self._buf):
                 head = self._buf[: m.start()]
-                if len(head.strip()) >= self.min_chars and not _ends_with_abbreviation(head):
+                if len(head.strip()) >= self.min_chars and _is_sentence_end(
+                        head, self._buf[m.end():]):
                     match = m
                     break
             if match:
@@ -36,9 +55,9 @@ class SentenceChunker:
                 self._buf = self._buf[match.end():]
                 continue
             if len(self._buf) > self.max_chars:
-                # No sentence end in sight: cut at the last comma or space to keep audio flowing.
-                cut = max(self._buf.rfind(",", 0, self.max_chars),
-                          self._buf.rfind(" ", 0, self.max_chars))
+                # No sentence end in sight: cut at the last space to keep audio flowing. Not at a
+                # comma, which could be inside an amount such as "12,500".
+                cut = self._buf.rfind(" ", 0, self.max_chars)
                 if cut <= 0:
                     cut = self.max_chars
                 out.append(self._buf[: cut + 1].strip())
