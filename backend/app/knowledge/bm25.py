@@ -13,13 +13,28 @@ _STOPWORDS = frozenset({
 })
 
 
+def _strip(token: str, suffix: str, replacement: str = "") -> str:
+    if token.endswith(suffix) and len(token) - len(suffix) + len(replacement) >= 3:
+        return token[: -len(suffix)] + replacement
+    return token
+
+
 def stem(token: str) -> str:
     """A deliberately tiny suffix stripper, so "parking" matches "park" and "tests" matches
-    "test". Good enough for short clinic documents; swap in Snowball for bigger corpora."""
-    for suffix in ("ing", "ed", "es", "s"):
-        if token.endswith(suffix) and len(token) - len(suffix) >= 3:
-            return token[: -len(suffix)]
-    return token
+    "test". Good enough for short clinic documents; swap in Snowball for bigger corpora.
+
+    Steps run in order so every form of a word lands on the same stem: plural first
+    ("timings" -> "timing", "pharmacies" -> "pharmacy"), then -ing/-ed ("timing" -> "tim"),
+    then a final silent e ("time" -> "tim", "charge"/"charges"/"charged" -> "charg")."""
+    if token.endswith("ies"):
+        token = _strip(token, "ies", "y")
+    elif token.endswith("s") and not token.endswith("ss"):
+        token = _strip(token, "s")
+    if token.endswith("ied"):
+        token = _strip(token, "ied", "y")
+    elif token.endswith("ing") or token.endswith("ed"):
+        token = _strip(token, "ing" if token.endswith("ing") else "ed")
+    return _strip(token, "e")
 
 
 def tokenize(text: str) -> list[str]:

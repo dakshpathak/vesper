@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from app.agent.tools import ClinicTools
-from app.knowledge.bm25 import BM25Index
+from app.knowledge.bm25 import BM25Index, stem
 from app.knowledge.documents import chunk_markdown, fingerprint, load_directory
 from app.knowledge.embeddings import HashingEmbedder
 from app.knowledge.evaluate import evaluate
@@ -60,6 +60,32 @@ def test_bm25_ranks_exact_terms():
                                 "lipid profile needs fasting"])
     assert idx.search("Do you take UPI?", 3)[0][0] == "a"
     assert idx.search("the and of", 3) == []  # stopwords only
+
+
+@pytest.mark.parametrize("forms", [
+    ("time", "times", "timing", "timings"),
+    ("charge", "charges", "charged", "charging"),
+    ("price", "prices", "pricing", "priced"),
+    ("book", "books", "booked", "booking", "bookings"),
+    ("close", "closes", "closed", "closing"),
+    ("pharmacy", "pharmacies"),
+    ("fee", "fees"),
+])
+def test_stem_maps_word_forms_together(forms):
+    assert len({stem(f) for f in forms}) == 1, {f: stem(f) for f in forms}
+
+
+@pytest.mark.parametrize("word", ["address", "bus", "fee", "upi", "ring", "need"])
+def test_stem_leaves_short_and_double_s_words_alone(word):
+    assert stem(word) == word
+
+
+def test_bm25_matches_across_word_forms():
+    idx = BM25Index()
+    idx.build(["hours", "fees"], ["Laboratory timings: 7 am to 11 am",
+                                  "Consultation charges are 600 rupees"])
+    assert idx.search("What is the lab timing?", 2)[0][0] == "hours"
+    assert idx.search("Do you charge for a consultation?", 2)[0][0] == "fees"
 
 
 def test_rrf_rewards_agreement_between_rankers():

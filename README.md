@@ -101,7 +101,7 @@ Measured on the golden set (CPU, GitHub Actions):
 
 | Configuration | hit@3 | MRR | Abstains on out-of-scope |
 |---|---|---|---|
-| Lexical baseline (hashing vectors + BM25) | 70% | 0.62 | 33% |
+| Lexical baseline (hashing vectors + BM25) | 80% | 0.69 | 33% |
 | BGE + BM25 hybrid, no gate | 95% | 0.80 | 0% |
 | + cross-encoder rerank, no gate | 95% | 0.90 | 0% |
 | **+ relevance gate (default)** | **85%** | **0.80** | **67%** |
