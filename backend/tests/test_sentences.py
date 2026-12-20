@@ -1,6 +1,6 @@
 import pytest
 
-from app.speech.sentences import SentenceChunker
+from app.speech.sentences import SentenceChunker, split_sentences
 
 
 def feed_all(chunker, deltas):
@@ -55,3 +55,12 @@ def test_long_text_is_never_cut_inside_an_amount():
     for max_chars in range(20, len(text)):
         out = feed_all(SentenceChunker(max_chars=max_chars), [text])
         assert " ".join(out) == text
+
+
+def test_split_sentences_matches_the_streaming_rules_on_complete_text():
+    text = "Dr. Mehta is in at 10 a.m. on Monday. We close at 5 p.m. Shall I book? Sadly, no."
+    assert split_sentences(text) == [
+        "Dr. Mehta is in at 10 a.m. on Monday.", "We close at 5 p.m.", "Shall I book?",
+        "Sadly, no.",
+    ]
+    assert split_sentences("") == []

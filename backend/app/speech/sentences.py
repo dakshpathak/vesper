@@ -33,6 +33,20 @@ def _is_sentence_end(head: str, rest: str) -> bool | None:
     return not continues.match(rest)
 
 
+def split_sentences(text: str) -> list[str]:
+    """Split complete text into sentences with the same abbreviation rules as the streaming
+    chunker, so "Dr. Mehta" or "Rs. 500" is never cut in two."""
+    out: list[str] = []
+    start = 0
+    for m in _BOUNDARY.finditer(text):
+        # With the whole text known, an ambiguous abbreviation at the very end is an end.
+        if _is_sentence_end(text[start: m.start()], text[m.end():]) is not False:
+            out.append(text[start: m.start()].strip())
+            start = m.end()
+    out.append(text[start:].strip())
+    return [s for s in out if s]
+
+
 class SentenceChunker:
     def __init__(self, min_chars: int = 12, max_chars: int = 160) -> None:
         self.min_chars = min_chars

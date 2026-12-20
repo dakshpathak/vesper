@@ -46,6 +46,20 @@ def test_long_sections_split_into_overlapping_sentence_windows():
     assert chunks[1].text.startswith(last.rstrip("."))
 
 
+def test_windows_never_cut_an_abbreviation_from_the_word_after_it():
+    # Small windows force a cut near every sentence. A naive split on ". " would end a chunk
+    # on "Dr." or "Rs." and start the next with the name or the amount.
+    body = ("A visit with Dr. Anil Mehta costs Rs. 600 at the clinic. "
+            "Lab reports are ready after 4 p.m. on weekdays. "
+            "Dr. Sana Khan sees skin patients in room no. 5 on Fridays.")
+    chunks = chunk_markdown(f"# T\n## Fees\n{body}", "t.md", max_chars=60, overlap_sentences=0)
+    assert [c.text for c in chunks] == [
+        "A visit with Dr. Anil Mehta costs Rs. 600 at the clinic.",
+        "Lab reports are ready after 4 p.m. on weekdays.",
+        "Dr. Sana Khan sees skin patients in room no. 5 on Fridays.",
+    ]
+
+
 def test_fingerprint_changes_with_content_and_model():
     a = chunk_markdown(DOC, "fees.md")
     b = chunk_markdown(DOC.replace("600", "650"), "fees.md")

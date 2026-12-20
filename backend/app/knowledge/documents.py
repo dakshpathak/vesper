@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+from app.speech.sentences import split_sentences
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,7 @@ def chunk_markdown(
         body = " ".join(lines)
         if not body:
             continue
-        sentences = [s for s in _SENTENCE_END.split(body) if s]
+        sentences = split_sentences(body)
         parts = _windows(sentences, max_chars, overlap_sentences)
         for i, part in enumerate(parts):
             suffix = f"-{i + 1}" if len(parts) > 1 else ""
