@@ -21,18 +21,27 @@ _TOOL_PROBE = [{
 
 
 def _explain(provider: str, exc: Exception) -> str:
+    # asyncio.timeout() raises a bare TimeoutError whose str() is "", so check the type
+    # first; otherwise a slow provider shows up in the check with a blank reason.
+    if isinstance(exc, TimeoutError | httpx.TimeoutException):
+        return "Timed out. The provider is slow or unreachable from this network."
     text = str(exc)
-    if "401" in text or "invalid_api_key" in text.lower():
+    # Trust the HTTP status when the provider gave one, so a "404" or "401" that only
+    # appears inside an error body or request id isn't mistaken for the real cause.
+    status = getattr(exc, "status", None)
+    if status in (401, 403) or (status is None and (
+            "401" in text or "invalid_api_key" in text.lower())):
         return "API key rejected. Check the key in backend/.env."
-    if "model_not_found" in text or "does not exist" in text or "404" in text:
+    if ("model_not_found" in text or "does not exist" in text or status == 404
+            or (status is None and "404" in text)):
         return "Model not found. Check the model name in backend/.env."
-    if "rate limited" in text or "429" in text:
+    if status == 429 or "rate limited" in text or (status is None and "429" in text):
         return "Rate limited (free tier used up for now). Wait a minute or switch model."
     if provider == "ollama" and ("ConnectError" in text or "refused" in text.lower()):
         return "Ollama isn't running. Start the Ollama app, or set OLLAMA_ENABLED=false."
     if "timeout" in text.lower():
         return "Timed out. The provider is slow or unreachable from this network."
-    return text[:240]
+    return text[:240] or f"{type(exc).__name__} (no details)"
 
 
 async def _check_provider(provider: LLMProvider, timeout_s: float) -> dict[str, Any]:
