@@ -30,6 +30,17 @@ def normalize_indian_mobile(raw: str) -> str:
 class _DateArg(BaseModel):
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
 
+    @field_validator("date")
+    @classmethod
+    def _real_date(cls, v: str) -> str:
+        # The pattern lets "2026-02-30" through; reject it here so the model gets an
+        # error it can fix instead of the handler raising mid-call.
+        try:
+            date.fromisoformat(v)
+        except ValueError:
+            raise ValueError("not a real calendar date") from None
+        return v
+
     def as_date(self) -> date:
         return date.fromisoformat(self.date)
 
@@ -43,6 +54,14 @@ class BookAppointmentArgs(_DateArg):
     time: str = Field(pattern=r"^\d{2}:\d{2}$")
     patient_name: str = Field(min_length=2, max_length=80)
     phone: str
+
+    @field_validator("time")
+    @classmethod
+    def _real_time(cls, v: str) -> str:
+        hours, minutes = map(int, v.split(":"))
+        if hours > 23 or minutes > 59:
+            raise ValueError("not a real 24-hour time")
+        return v
 
     @field_validator("phone")
     @classmethod

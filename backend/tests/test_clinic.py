@@ -58,6 +58,22 @@ def test_tool_errors_are_returned_not_raised(tools):
     assert "list_doctors" in unknown["error"]
 
 
+@pytest.mark.parametrize("day", ["2026-02-30", "2026-12-32", "2026-13-01"])
+def test_impossible_dates_are_argument_errors(tools, day):
+    check = tools.execute("check_availability", f'{{"doctor_id":"dr-mehta","date":"{day}"}}')
+    assert "not a real calendar date" in check["error"]
+    book = tools.execute("book_appointment", f'{{"doctor_id":"dr-mehta","date":"{day}",'
+                         '"time":"10:00","patient_name":"Ravi","phone":"9876543210"}')
+    assert "not a real calendar date" in book["error"]
+
+
+@pytest.mark.parametrize("slot", ["25:00", "10:75"])
+def test_impossible_times_are_argument_errors(tools, slot):
+    book = tools.execute("book_appointment", '{"doctor_id":"dr-mehta","date":"2026-12-15",'
+                         f'"time":"{slot}","patient_name":"Ravi","phone":"9876543210"}}')
+    assert "not a real 24-hour time" in book["error"]
+
+
 def test_booking_taken_slot_suggests_alternatives(tools):
     args = ('{"doctor_id":"dr-khan","date":"2026-12-15","time":"10:00",'
             '"patient_name":"Ravi Kumar","phone":"9876543210"}')
