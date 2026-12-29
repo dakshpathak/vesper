@@ -30,6 +30,9 @@ class NullTTS:
 def float_to_wav(samples, sample_rate: int) -> bytes:
     import numpy as np
 
+    # Casting a NaN sample (a rare model glitch) to int16 is undefined in NumPy: the value
+    # depends on the platform. Make it silence, and inf full scale, before clipping.
+    samples = np.nan_to_num(np.asarray(samples, dtype=np.float32), nan=0.0, posinf=1.0, neginf=-1.0)
     pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2").tobytes()
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wav:
