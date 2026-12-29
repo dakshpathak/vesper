@@ -1,7 +1,7 @@
 import asyncio
 import io
-import wave
 import warnings
+import wave
 
 import numpy as np
 
