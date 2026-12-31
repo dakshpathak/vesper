@@ -1,7 +1,10 @@
+import re
+from datetime import time
 from functools import lru_cache
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -81,6 +84,52 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
     log_level: str = "INFO"
     log_file: str | None = "data/vesper.log"
+
+    # A typo in .env should stop the server at startup with a clear message, not hang it
+    # (slot_minutes=0 loops forever) or quietly offer callers no slots (close before open).
+    @field_validator("timezone")
+    @classmethod
+    def _known_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(
+                f"unknown time zone {value!r}; use an IANA name like Asia/Kolkata") from None
+        return value
+
+    @field_validator("clinic_open", "clinic_close")
+    @classmethod
+    def _hh_mm(cls, value: str) -> str:
+        # fromisoformat alone also takes "10", "10.30" and "10:00:00+05:30".
+        try:
+            if not re.fullmatch(r"\d{2}:\d{2}", value):
+                raise ValueError
+            time.fromisoformat(value)
+        except ValueError:
+            raise ValueError(
+                f"{value!r} is not a time; use 24-hour HH:MM such as 09:30") from None
+        return value
+
+    @field_validator("slot_minutes", "booking_horizon_days")
+    @classmethod
+    def _positive(cls, value: int) -> int:
+        if value <= 0:
+            raise ValueError("must be greater than 0")
+        return value
+
+    @model_validator(mode="after")
+    def _hours_fit_a_slot(self) -> "Settings":
+        opens, closes = time.fromisoformat(self.clinic_open), time.fromisoformat(self.clinic_close)
+        minutes = (closes.hour * 60 + closes.minute) - (opens.hour * 60 + opens.minute)
+        if minutes <= 0:
+            raise ValueError(
+                f"clinic_close ({self.clinic_close}) must be after "
+                f"clinic_open ({self.clinic_open})")
+        if minutes < self.slot_minutes:
+            raise ValueError(
+                f"opening hours ({self.clinic_open}-{self.clinic_close}) are shorter than "
+                f"one {self.slot_minutes}-minute slot")
+        return self
 
 
 @lru_cache
