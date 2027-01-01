@@ -60,6 +60,17 @@ def test_windows_never_cut_an_abbreviation_from_the_word_after_it():
     ]
 
 
+def test_chunk_ids_stay_unique_when_headings_repeat_or_collide():
+    body = " ".join(f"Sentence number {i} is here." for i in range(12))
+    doc = f"# T\n## Notes\nFirst.\n## Notes\nSecond.\n## Long\n{body}\n## Long 2\nThird."
+    chunks = chunk_markdown(doc, "t.md", max_chars=200, overlap_sentences=0)
+    ids = [c.id for c in chunks]
+    assert len(ids) == len(set(ids))
+    assert ids[:2] == ["t#notes", "t#notes~2"]
+    assert "t#long-2" in ids and "t#long-2~2" in ids
+    assert [c.text for c in chunks if c.section == "Long 2"] == ["Third."]
+
+
 def test_fingerprint_changes_with_content_and_model():
     a = chunk_markdown(DOC, "fees.md")
     b = chunk_markdown(DOC.replace("600", "650"), "fees.md")

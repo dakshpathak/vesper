@@ -53,6 +53,18 @@ def _windows(sentences: list[str], max_chars: int, overlap: int) -> list[str]:
     return out
 
 
+def _unique(chunk_id: str, seen: set[str]) -> str:
+    """A repeated heading ("## Notes" twice) or one that slugifies like a window suffix
+    ("## Long 2" next to a split "## Long") would reuse an id. The retriever keys chunks by
+    id and Chroma rejects duplicate ids, so the later chunk gets a "~2", "~3" tag instead."""
+    candidate, n = chunk_id, 1
+    while candidate in seen:
+        n += 1
+        candidate = f"{chunk_id}~{n}"
+    seen.add(candidate)
+    return candidate
+
+
 def chunk_markdown(
     markdown: str, source: str, *, max_chars: int = 600, overlap_sentences: int = 1
 ) -> list[Chunk]:
@@ -75,6 +87,7 @@ def chunk_markdown(
 
     stem = Path(source).stem
     chunks: list[Chunk] = []
+    seen: set[str] = set()
     for heading, lines in sections:
         body = " ".join(lines)
         if not body:
@@ -83,9 +96,9 @@ def chunk_markdown(
         parts = _windows(sentences, max_chars, overlap_sentences)
         for i, part in enumerate(parts):
             suffix = f"-{i + 1}" if len(parts) > 1 else ""
+            chunk_id = _unique(f"{stem}#{slugify(heading)}{suffix}", seen)
             chunks.append(Chunk(
-                id=f"{stem}#{slugify(heading)}{suffix}", source=source, title=title,
-                section=heading, text=part,
+                id=chunk_id, source=source, title=title, section=heading, text=part,
             ))
     return chunks
 
