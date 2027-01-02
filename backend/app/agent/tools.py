@@ -71,7 +71,12 @@ class BookAppointmentArgs(_DateArg):
     @field_validator("patient_name")
     @classmethod
     def _name(cls, v: str) -> str:
-        return " ".join(v.split())
+        # min_length runs before this, on the raw string, so "   " would pass it and
+        # book a slot under an empty name. Check the length again after collapsing.
+        name = " ".join(v.split())
+        if len(name) < 2:
+            raise ValueError("patient_name must have at least 2 non-space characters")
+        return name
 
 
 class CancelAppointmentArgs(BaseModel):

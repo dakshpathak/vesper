@@ -74,6 +74,21 @@ def test_impossible_times_are_argument_errors(tools, slot):
     assert "not a real 24-hour time" in book["error"]
 
 
+@pytest.mark.parametrize("name", ["   ", "\\t\\n ", " R  "])
+def test_blank_patient_names_are_argument_errors(tools, repo, name):
+    book = tools.execute("book_appointment", '{"doctor_id":"dr-mehta","date":"2026-12-15",'
+                         f'"time":"10:00","patient_name":"{name}","phone":"9876543210"}}')
+    assert "patient_name" in book["error"]
+    assert repo.list_bookings() == []
+
+
+def test_patient_name_whitespace_is_collapsed(tools, repo):
+    book = tools.execute("book_appointment", '{"doctor_id":"dr-mehta","date":"2026-12-15",'
+                         '"time":"10:00","patient_name":"  Ravi \\t Kumar ","phone":"9876543210"}')
+    assert book["status"] == "booked"
+    assert repo.list_bookings()[0].patient_name == "Ravi Kumar"
+
+
 def test_booking_taken_slot_suggests_alternatives(tools):
     args = ('{"doctor_id":"dr-khan","date":"2026-12-15","time":"10:00",'
             '"patient_name":"Ravi Kumar","phone":"9876543210"}')
